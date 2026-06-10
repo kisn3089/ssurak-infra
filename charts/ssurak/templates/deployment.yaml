@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ssurak.fullname" . }}
+  labels:
+    {{- include "ssurak.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "ssurak.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ssurak.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: {{ .Values.containers.name }}
+              containerPort: {{ .Values.containers.containerPort }}
+              protocol: {{ .Values.containers.protocol }}
+          envFrom:
+            - configMapRef:
+                name: {{ .Values.config.configMapName }}
+            - secretRef:
+                name: {{ .Values.config.secretName }}
+          {{- if .Values.healthCheck.enabled }}
+          {{- if .Values.healthCheck.livenessPath }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.healthCheck.livenessPath }}
+              port: {{ .Values.healthCheck.port }}
+            periodSeconds: 15
+          {{- end }}
+          {{- end }}
+          {{- if .Values.healthCheck.readinessPath }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.healthCheck.readinessPath }}
+              port: {{ .Values.healthCheck.port }}
+            periodSeconds: 10
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}

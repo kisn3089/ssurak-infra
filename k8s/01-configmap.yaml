@@ -1,0 +1,21 @@
+# ConfigMap: "비밀이 아닌" 환경변수를 담는 곳.
+# .env 중 노출돼도 괜찮은 값(포트, 호스트명, URL 등)을 여기에 둔다.
+# 비밀번호/시크릿 키는 ConfigMap이 아니라 Secret(02-secret.yaml)에 둔다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ssurak-config
+  namespace: spaceorder
+data:
+  NODE_ENV: "development" # 로컬 학습용. production이면 ORDER_APP_URL 등이 필수가 됨
+  PORT: "8080" # main.ts 가 PORT 환경변수를 읽음 (Dockerfile EXPOSE 8080 과 일치)
+
+  # Redis 접속 정보 (쿠버네티스 안에서는 Service 이름이 곧 호스트명이 된다 → "redis")
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+
+  # JWT 설정값 중 비밀이 아닌 것들
+  JWT_ACCESS_TOKEN_EXPIRATION_MS: "3600000"
+  JWT_REFRESH_TOKEN_EXPIRATION_MS: "604800000"
+  JWT_ISSUER: "http://spaceorder-ssurak.com/auth"
+  JWT_AUDIENCE: "console"

@@ -1,0 +1,66 @@
+{{- if .Values.auth.mtls.enabled -}}
+# PeerAuthentication: ssurak Pod로 들어오는 "서비스 간" 트래픽에 mTLS를 강제.
+# selector로 ssurak 워크로드에만 적용 → mysql/redis(메쉬 밖)에는 영향 없음.
+# STRICT = 평문(mTLS 아님) 인바운드는 거부.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: {{ include "ssurak.fullname" . }}
+  labels:
+    {{- include "ssurak.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "ssurak.selectorLabels" . | nindent 6 }}
+  mtls:
+    mode: STRICT
+{{- end }}
+---
+{{- if .Values.auth.jwt.enabled -}}
+# RequestAuthentication: 요청에 JWT가 있으면 issuer/jwksUri로 "검증"한다.
+#   - 유효한 토큰  → request.auth.principal 채워짐 (통과)
+#   - 잘못된 토큰  → 401
+#   - 토큰 "없음"  → 여기선 막지 않음 (그건 AuthorizationPolicy가 담당)
+apiVersion: security.istio.io/v1
+kind: RequestAuthentication
+metadata:
+  name: {{ include "ssurak.fullname" . }}
+  labels:
+    {{- include "ssurak.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "ssurak.selectorLabels" . | nindent 6 }}
+  jwtRules:
+    - issuer: {{ .Values.auth.jwt.issuer | quote }}
+      jwksUri: {{ .Values.auth.jwt.jwksUri | quote }}
+{{- end }}
+---
+{{- if .Values.auth.jwt.enabled -}}
+# AuthorizationPolicy: 실제 "허용/차단" 결정 (action: ALLOW = 규칙에 맞으면 허용).
+#   - publicPaths: 토큰 없이 허용할 경로
+#   - 그 외 모든 요청: 유효한 JWT principal 필요 → 없으면 403(RBAC denied)
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ include "ssurak.fullname" . }}
+  labels:
+    {{- include "ssurak.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "ssurak.selectorLabels" . | nindent 6 }}
+  action: ALLOW
+  rules:
+    {{- with .Values.auth.jwt.publicPaths }}
+    # (1) 공개 경로: 토큰 없이 허용
+    - to:
+        - operation:
+            paths:
+              {{- toYaml . | nindent 14 }}
+    {{- end }}
+    # (2) 나머지: 유효한 JWT를 가진 요청만 허용
+    - from:
+        - source:
+            requestPrincipals: ["*"]
+{{- end }}

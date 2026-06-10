@@ -1,0 +1,41 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: {{ include "api-gateway.fullname" . }}
+  labels:
+    {{- include "api-gateway.labels" . | nindent 4 }}
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+  - port:
+      number: 80
+      name: http
+      protocol: HTTP
+    hosts:
+      - {{ .Values.ingress.host | quote }}
+{{- end }}
+---
+# VirtualService: 그 호스트로 들어온 요청을 어떤 내부 Service로 라우팅할지 정의.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ include "api-gateway.fullname" . }}
+  labels:
+    {{- include "api-gateway.labels" . | nindent 4 }}
+spec:
+  hosts:
+    - {{ .Values.ingress.host | quote }}
+  gateways:
+    {{- if .Values.ingress.gateway.create }}
+    - {{ include "api-gateway.fullname" . }} # 이 차트가 만든 Gateway
+    {{- end }}
+  http:
+  {{- range $_, $service := .Values.services }}
+    - route:
+        - destination:
+            host: {{ $service.serviceName }}.{{ $service.namespace }}.svc.cluster.local # {{ $service.serviceName }} Service(fullname)
+            port:
+              number: {{ $service.port | default 80 }}
+   {{- end }}

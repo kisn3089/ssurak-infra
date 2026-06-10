@@ -1,0 +1,23 @@
+nameOverride: "ssurak"
+fullnameOverride: "ssurak-prod"
+
+replicaCount: 2
+
+image:
+  repository: ssurak
+  tag: "latest"
+  pullPolicy: Always
+
+auth:
+  jwt:
+    enabled: true
+  mtls:
+    enabled: true
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 400Mi
+  limits:
+    cpu: 200m
+    memory: 400Mi

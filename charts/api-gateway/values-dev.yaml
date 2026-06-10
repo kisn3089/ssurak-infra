@@ -1,0 +1,10 @@
+ingress:
+  enabled: true
+  host: api.dev.ssurak.com
+  gateway:
+    create: true
+
+services:
+  ssurak:
+    serviceName: ssurak-dev
+    namespace: spaceorder

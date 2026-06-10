@@ -1,0 +1,50 @@
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 1
+
+image:
+  repository: ssurak
+  tag: "local"
+  pullPolicy: IfNotPresent
+
+config:
+  configMapName: ssurak-config
+  secretName: ssurak-secret
+
+auth:
+  # AuthorizationPolicy로 JWT 검증 + 권한 체크
+  mtls:
+    # PeerAuthentication — ssurak 워크로드 인바운드에 mTLS 강제 (STRICT)
+    enabled: false
+  jwt:
+    # RequestAuthentication + AuthorizationPolicy 로 JWT 검증
+    enabled: false
+    # 로컬 데모 기본값 = Istio 공식 샘플 JWKS (그대로 시연 가능)
+    issuer: "testing@secure.istio.io"
+    jwksUri: "https://raw.githubusercontent.com/istio/istio/release-1.20/security/tools/jwt/samples/jwks.json"
+    # 토큰 없이 허용할 공개 경로. 비우면 모든 경로가 JWT 필요(데모에 적합).
+    publicPaths: ["/", "/auth/v1/*"]
+
+service:
+  type: ClusterIP
+  port: 80
+
+containers:
+  containerPort: 8080
+  name: http
+  protocol: TCP
+
+healthCheck:
+  enabled: true
+  livenessPath: /
+  readinessPath: /
+  port: 8080
+
+resources: {}
+  # requests:
+  #   cpu: 200m
+  #   memory: 400Mi
+  # limits:
+  #   cpu: 200m
+  #   memory: 400Mi

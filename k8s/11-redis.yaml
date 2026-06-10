@@ -1,0 +1,64 @@
+# Redis: ssurak이 부팅할 때 socket.io(RedisIoAdapter) 때문에 반드시 필요하다.
+# 캐시 성격이라 데이터 영속성이 덜 중요하므로 여기선 간단히 Deployment로 띄운다.
+# (영속성이 필요하면 MySQL처럼 StatefulSet+PVC로 바꾸면 된다)
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: spaceorder
+spec:
+  selector:
+    app: redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: spaceorder
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+      annotations:
+        # 메쉬에서 제외: redis는 Envoy 사이드카를 붙이지 않는다 (캐시는 메쉬 밖).
+        sidecar.istio.io/inject: "false"
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.0-alpine
+          # 비밀번호를 환경변수로 받아 redis-server에 전달
+          command:
+            [
+              "sh",
+              "-c",
+              'redis-server --appendonly yes --requirepass "$REDIS_PASSWORD"',
+            ]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: ssurak-secret, key: REDIS_PASSWORD }
+          ports:
+            - containerPort: 6379
+          # requests: 스케줄러가 이 파드를 위해 "최소한 확보"하는 양 (노드 배치 기준)
+          # limits: 이 컨테이너가 "넘을 수 없는" 상한 (초과 시 CPU는 throttle, 메모리는 OOMKill)
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", 'redis-cli -a "$REDIS_PASSWORD" ping']
+            initialDelaySeconds: 5
+            periodSeconds: 10

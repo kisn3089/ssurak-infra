@@ -1,0 +1,9 @@
+ingress:
+  enabled: false
+  host: ""
+  gateway:
+    # 생성하지 않을 경우 nameOverride로 이미 존재하는 Gateway 명시해야 한다.
+    create: false
+    nameOverride: ""
+
+services: {}
