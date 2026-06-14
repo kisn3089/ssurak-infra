@@ -107,11 +107,41 @@ infra/
 
 ## 검증 (Kiali)
 
-`istioctl dashboard kiali` → `spaceorder` 그래프에서:
+`istioctl dashboard kiali` 로 메쉬 상태와 보안 정책 적용을 시각적으로 확인합니다.
 
-- 엣지의 **자물쇠(🔒)** = mTLS 적용 구간
+### 1. 메쉬 개요
+
+![Kiali Overview](images/dashboard.png)
+
+- **1 Cluster · 1 Control plane · 1 Data plane(Sidecar) · Istio configs 5** — 컨트롤/데이터 플레인 정상
+- **Applications 9개 전부 Healthy** (Failure 0 / Degraded 0)
+- `ssurak-dev` 서비스: **에러 0.00% · 지연 9.50ms**
+
+### 2. 네임스페이스 · 사이드카 주입
+
+![Kiali Namespaces](images/namespaces.png)
+
+- `spaceorder` 네임스페이스에 **`istio-injection=enabled`** 라벨 → Data Plane(DP), **Sidecar** 모드로 자동 주입
+- `istio-system`(CP) / `spaceorder`(DP) 모두 **Healthy**
+
+### 3. Istio 보안 리소스 적용
+
+![Istio Config](images/istio-config.png)
+
+[보안 설계(3계층)](#보안-설계-3계층)의 리소스가 실제로 적용·검증된 모습입니다.
+
+- `api-gateway` → **Gateway**, **VirtualService** (① 엣지 라우팅)
+- `ssurak-dev` → **PeerAuthentication** (② mTLS), **RequestAuthentication** + **AuthorizationPolicy** (③ JWT 인증/인가)
+- 5개 리소스 **Configuration ✅ 전부 유효**
+
+### 4. mTLS 적용 (메쉬 그래프)
+
+![Kiali mTLS Detail](images/mesh-client-mtls-ssurak-dev.png)
+
+- 엣지의 **자물쇠(🔒)** = 사이드카 간 mTLS 암호화 적용 구간 (`mesh-client → ssurak-dev`)
 - mTLS 강제 검증: 사이드카 있는 클라이언트는 ssurak 호출 **성공**, 사이드카 없는 클라이언트는 STRICT 정책에 의해 **거부**
-- `images/` 에 대시보드·메쉬 그래프·Istio 설정 스크린샷 수록
+
+> 그 외 워크로드/서비스 인벤토리 스크린샷(`images/applications.png`, `workloads.png`, `services.png`)도 함께 수록했습니다.
 
 ---
 
@@ -119,13 +149,13 @@ infra/
 
 `values`의 엔드포인트·도메인·이미지만 교체하면 동일 구조로 확장됩니다.
 
-| 구성요소  | 로컬(현재)                | 프로덕션                         |
-| --------- | ------------------------- | -------------------------------- |
-| 클러스터  | docker-desktop            | EKS                              |
-| DB / 캐시 | 컨테이너                  | RDS / ElastiCache                |
-| 외부 진입 | port-forward + /etc/hosts | LoadBalancer(ELB) + DNS          |
-| TLS       | HTTP                      | cert-manager + 와일드카드 인증서 |
-| 이미지    | 로컬 빌드                 | ECR                              |
-| 배포      | `helm` CLI                | ArgoCD(GitOps)                   |
+| 구성요소  | 로컬(현재)                | 프로덕션                |
+| --------- | ------------------------- | ----------------------- |
+| 클러스터  | docker-desktop            | EKS                     |
+| DB / 캐시 | 컨테이너                  | RDS / ElastiCache       |
+| 외부 진입 | port-forward + /etc/hosts | LoadBalancer(ELB) + DNS |
+| TLS       | HTTP                      | cert-manager + 인증서   |
+| 이미지    | 로컬 빌드                 | ECR                     |
+| 배포      | `helm` CLI                | ArgoCD(GitOps)          |
 
 ---
