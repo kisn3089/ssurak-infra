@@ -46,7 +46,7 @@ infra/
 ├── k8s/                        # 공유 인프라 raw 매니페스트 (한 번 적용)
 │   ├── 00-namespace.yaml         # spaceorder (istio-injection=enabled)
 │   ├── 01-configmap.yaml         # ssurak-config (비밀 아닌 env)
-│   ├── 02-secret.yaml            # ssurak-secret (DB/JWT/Redis 비밀값)
+│   ├── 02-secret.yaml.example    # ssurak-secret 템플릿 (02-secret.yaml로 복사해 사용, git 제외)
 │   ├── 10-mysql.yaml             # MySQL StatefulSet+PVC (사이드카 제외)
 │   ├── 11-redis.yaml             # Redis Deployment (사이드카 제외)
 ├── charts/
