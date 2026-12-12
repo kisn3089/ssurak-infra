@@ -1,6 +1,6 @@
 # AGENTS.md
 
-ssurak 인프라 설정과 설계 문서를 두는 폴더입니다. `k8s/`에는 Kubernetes 매니페스트와 로드맵, `charts/`에는 Helm 차트가 있습니다.
+ssurak 인프라 설정과 설계 문서를 두는 폴더입니다. `k8s/`에는 Kubernetes 매니페스트와 로드맵(로컬 전용, git 제외), `charts/`에는 Helm 차트가 있습니다.
 
 ## AWS 작업 도구
 
