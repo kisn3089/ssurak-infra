@@ -1,2 +1,5 @@
 .env
-roadmap
+*ROADMAP.md
+k8s/02-secret.yaml
+.claude/settings.local.json
+.DS_Store
